@@ -1,0 +1,141 @@
+name: menatube-dev
+
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_CLERK_PUBLISHABLE_KEY: pk_test_dXAtbGxhbWEtOTYuY2xlcmsuYWNjb3VudHMuZGV2JA
+        VITE_BACKEND_URL: http://localhost:8000/api
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - VITE_CLERK_PUBLISHABLE_KEY=pk_test_dXAtbGxhbWEtOTYuY2xlcmsuYWNjb3VudHMuZGV2JA
+      - VITE_BACKEND_URL=http://localhost:8000
+    restart: unless-stopped
+    depends_on:
+      - backend
+    networks:
+      - app-network
+
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile.dev
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://neondb_owner:npg_T6xGCuzaFN2r@ep-super-fog-aihuc0hc-pooler.c-4.us-east-1.aws.neon.tech/neondb?sslmode=require
+      - RABBITMQ_URL=amqp://rabbitmq
+      - REDIS_URL=redis://redis:6379
+      - ELASTICSEARCH_URL=http://elasticsearch:9200
+      - PORT=8000
+      - CLIENT_URL=http://localhost:3000
+      - CLERK_SECRET_KEY=sk_test_LY4WKkmS9VlSZOGoLCF6m1c0KEoUwf6PvoUc9qGi5Y
+      - CLERK_SIGNING_SECRET=whsec_zwFdQlw0haF/v7eNPj8MSV6F4shq6bV2
+      - GOOGLE_APPLICATION_CREDENTIALS=src/secrets/google-cloud.json
+      - GOOGLE_STORAGE_BUCKET_NAME=menatube
+      - NODE_ENV=development
+      - CHOKIDAR_USEPOLLING=true
+    volumes:
+      - ./Backend/src/secrets/google-cloud.json:/app/secrets/google-cloud.json:ro
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - app-network
+
+  queue:
+    build:
+      context: ./Queues
+      dockerfile: Dockerfile
+    environment:
+      - DATABASE_URL=postgresql://neondb_owner:npg_T6xGCuzaFN2r@ep-super-fog-aihuc0hc-pooler.c-4.us-east-1.aws.neon.tech/neondb?sslmode=require
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672
+      - GOOGLE_APPLICATION_CREDENTIALS=app/secrets/google-cloud.json
+    volumes:
+      - ./Queues/app/secrets/google-cloud.json:/app/secrets/google-cloud.json:ro
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - app-network
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app-network
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app-network
+
+  elasticsearch:
+    image: elasticsearch:8.11.1
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200 >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+    networks:
+      - app-network
+
+networks:
+  app-network:
+  internal-network:
+
+volumes:
+  rabbitmq_data:
+  redis_data:
+  es_data:

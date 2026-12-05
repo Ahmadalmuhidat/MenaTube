@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-label="MenaTube placeholder thumbnail">
+  <rect width="1280" height="720" fill="#0f172a" />
+  <rect x="70" y="70" width="1140" height="580" rx="32" fill="#111827" stroke="#334155" stroke-width="6" />
+  <circle cx="640" cy="360" r="120" fill="#ef4444" opacity="0.95" />
+  <path d="M590 290 L760 360 L590 430 Z" fill="#fff" />
+  <rect x="180" y="560" width="920" height="24" rx="12" fill="#475569" opacity="0.7" />
+  <rect x="180" y="604" width="640" height="18" rx="9" fill="#64748b" opacity="0.65" />
+</svg>

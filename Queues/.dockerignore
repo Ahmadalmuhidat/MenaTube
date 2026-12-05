@@ -1,0 +1,29 @@
+# Secrets and Credentials
+secrets/
+*.json
+*.pem
+*.key
+
+# Git and Version Control
+.git/
+.gitignore
+
+# Python caching and build files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local work/development directories
+videos/
+temp_*.mp4
+
+# Environment variables
+.env
+
+# IDEs
+.vscode/
+.idea/

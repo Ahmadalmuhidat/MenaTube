@@ -1,0 +1,22 @@
+FROM node:20-alpine
+
+WORKDIR /app
+
+COPY package*.json ./
+RUN npm ci
+
+COPY . .
+
+ENV NODE_ENV=development
+
+# VITE_* vars are read by the dev server at startup and exposed via import.meta.env.
+# Provided via docker-compose (build args / environment).
+ARG VITE_CLERK_PUBLISHABLE_KEY
+ARG VITE_BACKEND_URL=/api
+ENV VITE_CLERK_PUBLISHABLE_KEY=$VITE_CLERK_PUBLISHABLE_KEY
+ENV VITE_BACKEND_URL=$VITE_BACKEND_URL
+
+EXPOSE 3000
+
+# Bind to 0.0.0.0 so the container is reachable; port 3000 matches the edge proxy.
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "3000"]
